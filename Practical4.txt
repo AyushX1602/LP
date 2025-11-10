@@ -1,0 +1,58 @@
+package Synchronization;
+import java.util.*;
+import java.util.concurrent.Semaphore;
+
+public class ProducerConsumer {
+    static Semaphore mutex = new Semaphore(1);
+    static Semaphore empty, full;
+    static int item = 0, n;
+
+    static class Producer extends Thread {
+        public void run() {
+            try {
+                for (int i = 1; i <= n; i++) {
+                    empty.acquire();     // wait(empty)
+                    mutex.acquire();     // wait(mutex)
+                    item = i;
+                    System.out.println("Producer produced item: " + item);
+                    mutex.release();     // signal(mutex)
+                    full.release();      // signal(full)
+                    Thread.sleep(300);
+                }
+            } catch (Exception e) {}
+        }
+    }
+
+    static class Consumer extends Thread {
+        public void run() {
+            try {
+                for (int i = 1; i <= n; i++) {
+                    full.acquire();      // wait(full)
+                    mutex.acquire();     // wait(mutex)
+                    System.out.println("Consumer consumed item: " + item);
+                    mutex.release();     // signal(mutex)
+                    empty.release();     // signal(empty)
+                    Thread.sleep(300);
+                }
+            } catch (Exception e) {}
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter buffer size: ");
+        int size = sc.nextInt();
+        System.out.print("Enter number of items to produce: ");
+        n = sc.nextInt();
+
+        empty = new Semaphore(size);   // buffer capacity
+        full = new Semaphore(0);
+
+        Producer p = new Producer();
+        Consumer c = new Consumer();
+
+        p.start();
+        c.start();
+        sc.close();
+    }
+}

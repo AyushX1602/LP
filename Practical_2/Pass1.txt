@@ -1,0 +1,46 @@
+package abc;
+import java.io.*;
+import java.util.*;
+
+// Pass-I: build MNT (mnt.txt), MDT (mdt.txt) and intermediate.txt (source without macro defs)
+public class Pass1 {
+    public static void main(String[] args) throws Exception {
+        try (BufferedReader r = new BufferedReader(new FileReader("input.asm"));
+             BufferedWriter mnt = new BufferedWriter(new FileWriter("mnt.txt"));
+             BufferedWriter mdt = new BufferedWriter(new FileWriter("mdt.txt"));
+             BufferedWriter inter = new BufferedWriter(new FileWriter("intermediate.txt"))) {
+
+            Map<String,Integer> MNT = new LinkedHashMap<>();
+            String line; int mdtIndex = 0;
+            while ((line = r.readLine()) != null) {
+                line = line.trim();
+                if (line.equalsIgnoreCase("MACRO")) {
+                    String proto = r.readLine().trim();                      // e.g. INCR &ARG
+                    String[] tok = proto.split("\\s+",2); String name = tok[0];
+                    String params = tok.length>1 ? tok[1] : "";
+                    MNT.put(name, mdtIndex);
+                    mnt.write(name + "\t" + mdtIndex + "\t" + params + "\n");
+                    // read body
+                    while (!(line = r.readLine()).trim().equalsIgnoreCase("MEND")) {
+                        mdt.write(line.trim() + "\n"); mdtIndex++;
+                    }
+                    mdt.write("MEND\n"); mdtIndex++;
+                } else {
+                    if (!line.isEmpty()) inter.write(line + "\n");
+                }
+            }
+        }
+        System.out.println("Pass1 done");
+    }
+}
+
+
+//INPUT 
+
+MACRO
+INCR &ARG1, &ARG2
+ADD &ARG1, &ARG2
+MEND
+START
+INCR A, B
+END

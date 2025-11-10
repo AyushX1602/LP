@@ -1,0 +1,38 @@
+package harsh;
+import java.io.*;
+import java.util.*;
+
+public class Pass2 {
+    public static void main(String[] args) throws Exception {
+        BufferedReader sym = new BufferedReader(new FileReader("symtab.txt"));
+        BufferedReader ic = new BufferedReader(new FileReader("intermediate.txt"));
+        BufferedWriter mc = new BufferedWriter(new FileWriter("machinecode.txt"));
+
+        // Load SYMTAB
+        Map<String,Integer> SYMTAB = new HashMap<>();
+        String s;
+        while((s=sym.readLine())!=null){
+            String[] p=s.split("\\s+");
+            if(p.length>1) SYMTAB.put(p[0],Integer.parseInt(p[1]));
+        }
+
+        // Process Intermediate Code
+        while((s=ic.readLine())!=null){
+            if(s.contains("(IS,")){  // Only handle Imperative Statements
+                try {
+                    String opcode = s.substring(s.indexOf("(IS,")+4, s.indexOf("(IS,")+6); 
+                    String symName = "";
+                    if(s.contains("(S,")) 
+                        symName = s.substring(s.indexOf("(S,")+3, s.indexOf(")", s.indexOf("(S,")));
+                    int addr = SYMTAB.getOrDefault(symName, 0);
+                    mc.write(opcode + "\t" + addr + "\n");
+                } catch(Exception e) {
+                    System.out.println("Skipping malformed line: " + s);
+                }
+            }
+        }
+
+        sym.close(); ic.close(); mc.close();
+        System.out.println(" Pass2 Completed Successfully — machinecode.txt created");
+    }
+}

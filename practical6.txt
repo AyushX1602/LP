@@ -1,0 +1,71 @@
+package Memory;
+import java.util.*;
+
+public class MemoryAllocation {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter number of memory blocks: ");
+        int nb = sc.nextInt();
+        int block[] = new int[nb];
+        for (int i = 0; i < nb; i++) {
+            System.out.print("Size of Block " + (i + 1) + ": ");
+            block[i] = sc.nextInt();
+        }
+
+        System.out.print("\nEnter number of processes: ");
+        int np = sc.nextInt();
+        int process[] = new int[np];
+        for (int i = 0; i < np; i++) {
+            System.out.print("Size of Process " + (i + 1) + ": ");
+            process[i] = sc.nextInt();
+        }
+
+        System.out.println("\n1.First Fit  2.Best Fit  3.Worst Fit  4.Next Fit");
+        System.out.print("Enter choice: ");
+        int ch = sc.nextInt();
+
+        switch (ch) {
+            case 1 -> allocate(block.clone(), process, "First");
+            case 2 -> allocate(block.clone(), process, "Best");
+            case 3 -> allocate(block.clone(), process, "Worst");
+            case 4 -> allocate(block.clone(), process, "Next");
+            default -> System.out.println("Invalid Choice!");
+        }
+        sc.close();
+    }
+
+    static void allocate(int block[], int process[], String type) {
+        int alloc[] = new int[process.length];
+        Arrays.fill(alloc, -1);
+        int last = 0; // for next fit
+
+        for (int i = 0; i < process.length; i++) {
+            int idx = -1;
+
+            for (int j = 0; j < block.length; j++) {
+                int k = (type.equals("Next")) ? (j + last) % block.length : j;
+
+                if (block[k] >= process[i]) {
+                    if (type.equals("First") || type.equals("Next")) { idx = k; break; }
+                    if (type.equals("Best") && (idx == -1 || block[k] < block[idx])) idx = k;
+                    if (type.equals("Worst") && (idx == -1 || block[k] > block[idx])) idx = k;
+                }
+            }
+
+            if (idx != -1) {
+                alloc[i] = idx;
+                block[idx] -= process[i];
+                last = idx + 1; // for next fit
+            }
+        }
+
+        System.out.println("\n--- " + type + " Fit Allocation ---");
+        for (int i = 0; i < process.length; i++) {
+            if (alloc[i] != -1)
+                System.out.println("Process " + (i + 1) + " -> Block " + (alloc[i] + 1));
+            else
+                System.out.println("Process " + (i + 1) + " -> Not Allocated");
+        }
+    }
+}

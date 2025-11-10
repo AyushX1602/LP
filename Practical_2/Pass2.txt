@@ -1,0 +1,48 @@
+package abc;
+import java.io.*;
+import java.util.*;
+public class Pass2 {
+    public static void main(String[] args) throws Exception {
+        Map<String,Macro> MNT = new HashMap<>();
+        List<String> MDT = new ArrayList<>();
+
+        try (BufferedReader mnt = new BufferedReader(new FileReader("mnt.txt"))) {
+            String l; while ((l = mnt.readLine()) != null) {
+                String[] p = l.split("\\t",3); // name, start, params
+                String[] params = p.length>2 && !p[2].isEmpty() ? p[2].split("\\s*,\\s*") : new String[0];
+                MNT.put(p[0], new Macro(Integer.parseInt(p[1]), params));
+            }
+        }
+
+        try (BufferedReader mdt = new BufferedReader(new FileReader("mdt.txt"))) {
+            String l; while ((l = mdt.readLine()) != null) MDT.add(l);
+        }
+
+        try (BufferedReader in = new BufferedReader(new FileReader("intermediate.txt"));
+             BufferedWriter out = new BufferedWriter(new FileWriter("expanded_output.txt"))) {
+            String line;
+            while ((line = in.readLine()) != null) {
+                String[] tok = line.trim().split("\\s+",2);
+                if (MNT.containsKey(tok[0])) {
+                    String[] actuals = tok.length>1 && !tok[1].isEmpty() ? tok[1].split("\\s*,\\s*") : new String[0];
+                    Macro m = MNT.get(tok[0]);
+                    for (int i = m.start; i < MDT.size(); i++) {
+                        String mline = MDT.get(i);
+                        if (mline.equalsIgnoreCase("MEND")) break;
+                        // substitute params: replace &NAME or NAME in text with actual
+                        String outLine = mline;
+                        for (int j=0;j<m.params.length;j++){
+                            String pname = m.params[j].startsWith("&") ? m.params[j].substring(1) : m.params[j];
+                            String actual = j<actuals.length ? actuals[j] : "";
+                            outLine = outLine.replace("&"+pname, actual).replace(pname, actual);
+                        }
+                        out.write(outLine + "\n");
+                    }
+                } else out.write(line + "\n");
+            }
+        }
+        System.out.println("Pass2 done");
+    }
+
+    static class Macro { int start; String[] params; Macro(int s, String[] p){start=s; params=p;} }
+}

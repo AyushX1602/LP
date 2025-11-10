@@ -1,0 +1,103 @@
+package scheduling;
+import java.util.*;
+
+class Process {
+    int id, bt, at, pr, wt, tat, rt;
+    Process(int id, int bt, int at, int pr) {
+        this.id = id; this.bt = bt; this.at = at; this.pr = pr; this.rt = bt;
+    }
+}
+
+public class CPUSchedulingSimulator {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter no. of processes: ");
+        int n = sc.nextInt();
+        Process[] p = new Process[n];
+
+        for (int i = 0; i < n; i++) {
+            System.out.print("Burst Arrival Priority of P" + (i+1) + ": ");
+            p[i] = new Process(i+1, sc.nextInt(), sc.nextInt(), sc.nextInt());
+        }
+
+        System.out.println("\n1.FCFS  2.SJF  3.Priority  4.Round Robin");
+        System.out.print("Enter choice: ");
+        int ch = sc.nextInt();
+
+        switch(ch){
+            case 1 -> fcfs(p);
+            case 2 -> sjf(p);
+            case 3 -> priority(p);
+            case 4 -> { 
+                System.out.print("Enter Time Quantum: ");
+                int tq = sc.nextInt();
+                rr(p, tq);
+            }
+        }
+    }
+
+    static void fcfs(Process[] p){
+        Arrays.sort(p, Comparator.comparingInt(a->a.at));
+        int time=0;
+        System.out.println("\nFCFS Scheduling:");
+        for(Process x:p){
+            if(time<x.at) time=x.at;
+            x.wt=time-x.at;
+            time+=x.bt;
+            x.tat=x.wt+x.bt;
+            System.out.println("P"+x.id+" WT:"+x.wt+" TAT:"+x.tat);
+        }
+    }
+
+    static void sjf(Process[] p){
+        System.out.println("\nSJF (Preemptive):");
+        int n=p.length, complete=0, t=0, min=Integer.MAX_VALUE, s=0; boolean check=false;
+        while(complete!=n){
+            for(int i=0;i<n;i++){
+                if(p[i].at<=t && p[i].rt<min && p[i].rt>0){ s=i; min=p[i].rt; check=true; }
+            }
+            if(!check){t++;continue;}
+            p[s].rt--; min=p[s].rt==0?Integer.MAX_VALUE:p[s].rt;
+            if(p[s].rt==0){
+                complete++; check=false;
+                int ft=t+1;
+                p[s].wt=ft-p[s].bt-p[s].at;
+                if(p[s].wt<0)p[s].wt=0;
+                p[s].tat=p[s].wt+p[s].bt;
+                System.out.println("P"+p[s].id+" WT:"+p[s].wt+" TAT:"+p[s].tat);
+            }
+            t++;
+        }
+    }
+
+    static void priority(Process[] p){
+        System.out.println("\nPriority Scheduling:");
+        Arrays.sort(p, Comparator.comparingInt(a->a.pr));
+        int time=0;
+        for(Process x:p){
+            if(time<x.at) time=x.at;
+            x.wt=time-x.at;
+            time+=x.bt;
+            x.tat=x.wt+x.bt;
+            System.out.println("P"+x.id+" WT:"+x.wt+" TAT:"+x.tat);
+        }
+    }
+
+    static void rr(Process[] p, int tq){
+        System.out.println("\nRound Robin:");
+        Queue<Process> q=new LinkedList<>();
+        Arrays.sort(p, Comparator.comparingInt(a->a.at));
+        int t=0,i=0; q.add(p[0]);
+        while(!q.isEmpty()){
+            Process cur=q.poll();
+            if(cur.rt>tq){t+=tq;cur.rt-=tq;}
+            else{
+                t+=cur.rt;cur.rt=0;
+                cur.tat=t-cur.at;cur.wt=cur.tat-cur.bt;
+                System.out.println("P"+cur.id+" WT:"+cur.wt+" TAT:"+cur.tat);
+            }
+            while(i<p.length-1 && p[i+1].at<=t) q.add(p[++i]);
+            if(cur.rt>0) q.add(cur);
+        }
+    }
+}

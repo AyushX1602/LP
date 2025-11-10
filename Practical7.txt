@@ -1,0 +1,92 @@
+package abc;
+
+
+import java.util.*;
+
+public class PageReplacement {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter number of frames: ");
+        int frames = sc.nextInt();
+
+        System.out.print("Enter number of pages: ");
+        int n = sc.nextInt();
+        int ref[] = new int[n];
+
+        System.out.println("Enter reference string:");
+        for (int i = 0; i < n; i++) ref[i] = sc.nextInt();
+
+        System.out.println("\n1. FIFO\n2. LRU\n3. Optimal");
+        System.out.print("Enter your choice: ");
+        int ch = sc.nextInt();
+
+        switch (ch) {
+            case 1 -> fifo(ref, frames);
+            case 2 -> lru(ref, frames);
+            case 3 -> optimal(ref, frames);
+            default -> System.out.println("Invalid Choice!");
+        }
+        sc.close();
+    }
+
+    // ---------- FIFO ----------
+    static void fifo(int[] ref, int frames) {
+        Set<Integer> s = new LinkedHashSet<>();
+        int faults = 0;
+        for (int p : ref) {
+            if (!s.contains(p)) {
+                faults++;
+                if (s.size() == frames) s.remove(s.iterator().next());
+                s.add(p);
+            }
+            System.out.println(s);
+        }
+        System.out.println("Total Page Faults (FIFO): " + faults);
+    }
+
+    // ---------- LRU ----------
+    static void lru(int[] ref, int frames) {
+        List<Integer> list = new ArrayList<>();
+        int faults = 0;
+        for (int p : ref) {
+            if (!list.contains(p)) {
+                faults++;
+                if (list.size() == frames) list.remove(0);
+            } else list.remove((Integer)p);
+            list.add(p);
+            System.out.println(list);
+        }
+        System.out.println("Total Page Faults (LRU): " + faults);
+    }
+
+    // ---------- Optimal ----------
+    static void optimal(int[] ref, int frames) {
+        List<Integer> list = new ArrayList<>();
+        int faults = 0;
+        for (int i = 0; i < ref.length; i++) {
+            int p = ref[i];
+            if (!list.contains(p)) {
+                faults++;
+                if (list.size() == frames) {
+                    int replace = findVictim(list, ref, i + 1);
+                    list.remove(replace);
+                }
+                list.add(p);
+            }
+            System.out.println(list);
+        }
+        System.out.println("Total Page Faults (Optimal): " + faults);
+    }
+
+    static int findVictim(List<Integer> list, int[] ref, int start) {
+        int farthest = -1, idx = -1;
+        for (int page : list) {
+            int j;
+            for (j = start; j < ref.length; j++)
+                if (ref[j] == page) break;
+            if (j == ref.length) return page;
+            if (j > farthest) { farthest = j; idx = page; }
+        }
+        return idx;
+    }
+}
